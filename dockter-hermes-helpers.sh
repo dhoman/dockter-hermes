@@ -321,11 +321,13 @@ _dockter_hermes_show_env_file() {
 dockter-hermes-start() {
   local service
   service=$(_dockter_hermes_default_service "${1:-all}") || return 1
+  local since=$(date +%s)
   if [[ "$service" == "all" ]]; then
-    _dockter_hermes_compose up -d gateway dashboard
+    _dockter_hermes_compose up -d gateway dashboard || return 1
   else
-    _dockter_hermes_compose up -d "$service"
+    _dockter_hermes_compose up -d "$service" || return 1
   fi
+  [[ "$service" == "dashboard" ]] || _dockter_hermes_fix_sock_perms "$since"
 }
 
 dockter-hermes-stop() {
@@ -342,6 +344,23 @@ _dockter_hermes_spinner_frame() {
 # Compose leaves its "[+] restart 0/N ... Restarting" block frozen when it exits,
 # so poll until each service is running and redraw that block in place (the
 # cursor sits just below it). Gives up after DOCKTER_HERMES_WAIT_TIMEOUT seconds.
+# Docker Desktop's macOS bind mount creates gateway.sock as 0755 and the container can't chmod it,
+# so the dashboard TUI refuses it and reconnects forever. Wait for the gateway's new socket
+# (born after $1, epoch seconds) and fix its mode from the host.
+_dockter_hermes_fix_sock_perms() {
+  local since="$1" sock="${HERMES_HOME:-${HOME}/.hermes}/gateway.sock" i
+  local tries=$(( ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120} / 2 ))
+  (( tries > 0 )) || return 0
+  for (( i = 0; i < tries; i++ )); do
+    if [[ -S "$sock" ]] && (( $(stat -f %B "$sock" 2>/dev/null || echo 0) >= since )); then
+      sh "${DOCKTER_HERMES_STATE_DIR}/fix-gateway-sock-perms.sh"
+      return 0
+    fi
+    sleep 2
+  done
+  echo -e "${_HD_CLR_YELLOW}gateway.sock not recreated within ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120}s; run: chmod 600 $sock${_HD_CLR_RESET}"
+}
+
 _dockter_hermes_wait_running() {
   local timeout="${DOCKTER_HERMES_WAIT_TIMEOUT:-60}"
   local total=$# tick=0 width=0 service name running done_count lines failed
@@ -390,8 +409,10 @@ dockter-hermes-restart() {
   service=$(_dockter_hermes_default_service "${1:-gateway}") || return 1
   local services=("$service")
   [[ "$service" == "all" ]] && services=(gateway dashboard)
+  local since=$(date +%s)
   _dockter_hermes_compose restart "${services[@]}" || return 1
-  _dockter_hermes_wait_running "${services[@]}"
+  _dockter_hermes_wait_running "${services[@]}" || return 1
+  [[ "$service" == "dashboard" ]] || _dockter_hermes_fix_sock_perms "$since"
 }
 
 dockter-hermes-logs() {
@@ -640,11 +661,13 @@ dockter-hermes-rebuild() {
   local service
   service=$(_dockter_hermes_default_service "${1:-all}") || return 1
   _dockter_hermes_compose build gateway || return 1
+  local since=$(date +%s)
   if [[ "$service" == "all" ]]; then
-    _dockter_hermes_compose up -d --force-recreate gateway dashboard
+    _dockter_hermes_compose up -d --force-recreate gateway dashboard || return 1
   else
-    _dockter_hermes_compose up -d --force-recreate "$service"
+    _dockter_hermes_compose up -d --force-recreate "$service" || return 1
   fi
+  [[ "$service" == "dashboard" ]] || _dockter_hermes_fix_sock_perms "$since"
 }
 
 dockter-hermes-update() {
@@ -661,7 +684,9 @@ dockter-hermes-update() {
 
   echo ""
   echo "Recreating gateway and dashboard containers..."
+  local since=$(date +%s)
   _dockter_hermes_compose up -d gateway dashboard 2>&1 | _dockter_hermes_filter_warnings
+  _dockter_hermes_fix_sock_perms "$since"
 
   echo ""
   echo "Update complete."

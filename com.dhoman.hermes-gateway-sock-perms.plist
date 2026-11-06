@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.dhoman.hermes-gateway-sock-perms</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>/Users/dhoman/.hermes/dockter-hermes/fix-gateway-sock-perms.sh</string>
+  </array>
+  <!-- Fires when entries in ~/.hermes are added/removed (e.g. a new gateway.sock). -->
+  <key>WatchPaths</key>
+  <array>
+    <string>/Users/dhoman/.hermes</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>2</integer>
+</dict>
+</plist>

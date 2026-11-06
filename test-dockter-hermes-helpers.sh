@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The stub docker never creates gateway.sock; skip the post-start socket-perms wait.
+export DOCKTER_HERMES_SOCK_WAIT_SECS=0
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP_DIR="${TMPDIR:-/tmp}/dockter-hermes-test.$$"
 LOG_FILE="${TMP_DIR}/commands.log"
