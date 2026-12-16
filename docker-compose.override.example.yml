@@ -6,6 +6,7 @@
 # - API server loopback config for gateway health checks
 # - dashboard binding suitable for authenticated reverse-proxy/Tailscale use
 # - temp dir inside the container (needed for execute_code on macOS)
+# - shared runtime volume for the gateway control socket
 # - optional workspace bind mounts
 
 services:
@@ -44,7 +45,12 @@ services:
     #
     # Example: ${HOME}/ai-workspace/project-notes.md on your computer is
     # accessible inside Docker as /workspace/ai-workspace/project-notes.md.
-    # volumes:
+    volumes:
+      # Required: newer gateways can't keep a private control socket on the
+      # macOS bind mount, so they listen in XDG_RUNTIME_DIR and write
+      # /opt/data/gateway.sock.path pointing there. Sharing that dir lets the
+      # dashboard TUI reach the gateway.
+      - hermes-runtime:/tmp/hermes-runtime
     #   - ${HOME}/ai-workspace:/workspace/ai-workspace:rw
     #
     # When you enable the mount above, also add this to environment so the
@@ -70,10 +76,18 @@ services:
     #
     # Example: ${HOME}/ai-workspace/project-notes.md on your computer is
     # accessible inside Docker as /workspace/ai-workspace/project-notes.md.
-    # volumes:
+    volumes:
+      # Required: newer gateways can't keep a private control socket on the
+      # macOS bind mount, so they listen in XDG_RUNTIME_DIR and write
+      # /opt/data/gateway.sock.path pointing there. Sharing that dir lets the
+      # dashboard TUI reach the gateway.
+      - hermes-runtime:/tmp/hermes-runtime
     #   - ${HOME}/ai-workspace:/workspace/ai-workspace:rw
     #
     # When you enable the mount above, also add this to environment so the
     # file tools can write there (the image limits writes to /opt/data):
     #   - HERMES_WRITE_SAFE_ROOT=/opt/data:/workspace/ai-workspace
     command: ["dashboard", "--host", "0.0.0.0", "--port", "${DOCKTER_HERMES_DASHBOARD_PORT:-9119}", "--no-open", "--tui"]
+
+volumes:
+  hermes-runtime:

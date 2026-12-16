@@ -356,9 +356,13 @@ _dockter_hermes_fix_sock_perms() {
       sh "${DOCKTER_HERMES_STATE_DIR}/fix-gateway-sock-perms.sh"
       return 0
     fi
+    # Newer gateways listen in a private in-container dir and publish a pointer instead.
+    if [[ -f "$sock.path" ]] && (( $(stat -f %m "$sock.path" 2>/dev/null || echo 0) >= since )); then
+      return 0
+    fi
     sleep 2
   done
-  echo -e "${_HD_CLR_YELLOW}gateway.sock not recreated within ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120}s; run: chmod 600 $sock${_HD_CLR_RESET}"
+  echo -e "${_HD_CLR_YELLOW}gateway.sock (or gateway.sock.path) not recreated within ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120}s; run: chmod 600 $sock${_HD_CLR_RESET}"
 }
 
 _dockter_hermes_wait_running() {
