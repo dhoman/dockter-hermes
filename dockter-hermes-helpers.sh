@@ -362,7 +362,8 @@ _dockter_hermes_fix_sock_perms() {
     fi
     sleep 2
   done
-  echo -e "${_HD_CLR_YELLOW}gateway.sock (or gateway.sock.path) not recreated within ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120}s; run: chmod 600 $sock${_HD_CLR_RESET}"
+  echo -e "${_HD_CLR_YELLOW}gateway control socket not published within ${DOCKTER_HERMES_SOCK_WAIT_SECS:-120}s (no fresh gateway.sock or gateway.sock.path)."
+  echo -e "Check: dockter-hermes-logs gateway  (a stale $sock from an old gateway can block startup; remove it and restart)${_HD_CLR_RESET}"
 }
 
 _dockter_hermes_wait_running() {
